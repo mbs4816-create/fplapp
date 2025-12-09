@@ -1,0 +1,136 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: fplapp-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-fplapp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fplapp_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-fplapp}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fplapp} -d ${POSTGRES_DB:-fplapp}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - fplapp-network
+
+  # Redis for BullMQ queues and caching
+  redis:
+    image: redis:7-alpine
+    container_name: fplapp-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - fplapp-network
+
+  # API Server
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: api
+    container_name: fplapp-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 8080
+      DATABASE_URL: postgres://${POSTGRES_USER:-fplapp}:${POSTGRES_PASSWORD:-fplapp_secret}@postgres:5432/${POSTGRES_DB:-fplapp}
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-your-super-secret-jwt-key}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET}
+      FPL_API_BASE_URL: https://fantasy.premierleague.com/api
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - fplapp-network
+
+  # Background Workers
+  workers:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: workers
+    container_name: fplapp-workers
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://${POSTGRES_USER:-fplapp}:${POSTGRES_PASSWORD:-fplapp_secret}@postgres:5432/${POSTGRES_DB:-fplapp}
+      REDIS_URL: redis://redis:6379
+      FPL_API_BASE_URL: https://fantasy.premierleague.com/api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - fplapp-network
+
+  # Web Frontend
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: web
+    container_name: fplapp-web
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - api
+    networks:
+      - fplapp-network
+
+  # BullMQ Dashboard (optional, for monitoring)
+  bull-board:
+    image: deadly0/bull-board
+    container_name: fplapp-bull-board
+    restart: unless-stopped
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      BULL_PREFIX: bull
+    ports:
+      - "3001:3000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - fplapp-network
+    profiles:
+      - monitoring
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  fplapp-network:
+    driver: bridge

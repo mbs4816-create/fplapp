@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: fplapp-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fplapp
+      POSTGRES_PASSWORD: fplapp_secret
+      POSTGRES_DB: fplapp
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fplapp -d fplapp"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis for BullMQ queues and caching
+  redis:
+    image: redis:7-alpine
+    container_name: fplapp-redis-dev
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+  redis_data:

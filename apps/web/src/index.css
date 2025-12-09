@@ -1,0 +1,112 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --fpl-purple: #37003c;
+  --fpl-green: #00ff87;
+  --fpl-cyan: #04f5ff;
+  --fpl-pink: #e90052;
+}
+
+body {
+  @apply bg-gray-900 text-gray-100 antialiased;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-gray-800;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-gray-600 rounded-full;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-gray-500;
+}
+
+/* FPL gradient backgrounds */
+.bg-fpl-gradient {
+  background: linear-gradient(135deg, #37003c 0%, #1a0020 100%);
+}
+
+.bg-fpl-accent {
+  background: linear-gradient(135deg, #00ff87 0%, #04f5ff 100%);
+}
+
+/* Card styles */
+.card {
+  @apply bg-gray-800 rounded-xl border border-gray-700 shadow-lg;
+}
+
+.card-hover {
+  @apply transition-all duration-200 hover:border-fpl-green/50 hover:shadow-fpl-green/10;
+}
+
+/* Button styles */
+.btn-primary {
+  @apply bg-fpl-green text-fpl-purple font-semibold px-4 py-2 rounded-lg hover:bg-fpl-green/90 transition-colors;
+}
+
+.btn-secondary {
+  @apply bg-gray-700 text-gray-100 font-medium px-4 py-2 rounded-lg hover:bg-gray-600 transition-colors;
+}
+
+.btn-outline {
+  @apply border border-fpl-green text-fpl-green font-medium px-4 py-2 rounded-lg hover:bg-fpl-green/10 transition-colors;
+}
+
+/* Tier badges */
+.tier-free {
+  @apply bg-gray-600 text-gray-200;
+}
+
+.tier-plus {
+  @apply bg-amber-500 text-amber-950;
+}
+
+.tier-elite {
+  @apply bg-purple-500 text-purple-50;
+}
+
+/* Position badges */
+.position-gkp {
+  @apply bg-yellow-500 text-yellow-950;
+}
+
+.position-def {
+  @apply bg-green-500 text-green-950;
+}
+
+.position-mid {
+  @apply bg-blue-500 text-blue-950;
+}
+
+.position-fwd {
+  @apply bg-red-500 text-red-950;
+}
+
+/* Animations */
+@keyframes pulse-green {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(0, 255, 135, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(0, 255, 135, 0);
+  }
+}
+
+.pulse-green {
+  animation: pulse-green 2s infinite;
+}
+
+/* Loading skeleton */
+.skeleton {
+  @apply bg-gray-700 animate-pulse rounded;
+}
